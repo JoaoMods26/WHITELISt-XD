@@ -1,0 +1,62 @@
+local WhitelistModule = {}
+
+local HttpService = game:GetService("HttpService")
+local Players     = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local WORKER_URL = "https://super-fog-d658.owomanoxd.workers.dev/"
+
+local function GetHWID()
+    local hwid = ""
+    pcall(function()
+        if gethwid then
+            hwid = tostring(gethwid())
+        elseif getdeviceid then
+            hwid = tostring(getdeviceid())
+        elseif identifyexecutor then
+            local name, ver = identifyexecutor()
+            hwid = "exec_" .. tostring(name) .. "_" .. tostring(ver or "0")
+        else
+            hwid = "fallback_" .. tostring(LocalPlayer.UserId)
+        end
+    end)
+    return hwid
+end
+
+function WhitelistModule:Verify(token)
+    local result = { valid = false, reason = "unknown_error" }
+
+    local requestFunc = syn and syn.request
+        or http_request
+        or (fluxus and fluxus.request)
+        or request
+
+    local ok, response = pcall(function()
+        return requestFunc({
+            Url    = WORKER_URL,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = HttpService:JSONEncode({
+                userId  = tostring(LocalPlayer.UserId),
+                nombre  = LocalPlayer.Name,
+                hwid    = GetHWID(),
+                token   = token,
+                placeId = tostring(game.PlaceId)
+            })
+        })
+    end)
+
+    if ok and response and response.Body and response.Body ~= "" then
+        local dok, data = pcall(function()
+            return HttpService:JSONDecode(response.Body)
+        end)
+        if dok and data then
+            result.valid  = data.valid == true
+            result.reason = data.reason or ""
+        end
+    end
+
+    return result
+end
+
+return WhitelistModule
