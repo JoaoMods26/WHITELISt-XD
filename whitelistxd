@@ -36,13 +36,14 @@ function WhitelistModule:Verify(token)
             Url    = WORKER_URL,
             Method = "POST",
             Headers = { ["Content-Type"] = "application/json" },
-            Body = HttpService:JSONEncode({
-                userId  = tostring(LocalPlayer.UserId),
-                nombre  = LocalPlayer.Name,
-                hwid    = GetHWID(),
-                token   = token,
-                placeId = tostring(game.PlaceId)
-            })
+Body = HttpService:JSONEncode({
+    userId    = tostring(LocalPlayer.UserId),
+    nombre    = LocalPlayer.Name,
+    hwid      = GetHWID(),
+    token     = token,
+    placeId   = tostring(game.PlaceId),
+    timestamp = os.time()  -- ← esto es lo nuevo
+})
         })
     end)
 
